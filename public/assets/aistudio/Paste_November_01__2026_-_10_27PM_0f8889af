@@ -1,0 +1,1025 @@
+# PROMPT FINAL REDESIGN UI/UX DAN RESPONSIVE PROTOTIPE RUANGRENCANA
+
+## A. KONTEKS PROYEK
+
+Saya sedang mengembangkan prototipe aplikasi bernama **RuangRencana**, yaitu asisten perencanaan aktivitas mahasiswa berbasis percakapan dengan AI Assistant bernama Rara.
+
+Aplikasi ini membantu mahasiswa dalam:
+1. Mencatat berbagai tugas dan kegiatan.
+2. Menentukan prioritas pekerjaan.
+3. Mengatur jadwal kegiatan.
+4. Memantau deadline tugas.
+5. Mendapatkan pengingat kegiatan.
+6. Menentukan langkah awal ketika menghadapi banyak pekerjaan.
+
+RuangRencana merupakan proyek individu, bukan aplikasi manajemen tugas kelompok.
+
+Saat ini prototipe sudah memiliki beberapa halaman utama:
+- Beranda
+- Tugas
+- Kalender
+- AI Assistant
+- Profil
+- Notifikasi
+- Mode Uji
+
+Prototipe sudah memiliki alur percakapan, data skenario, quick response, checklist pengujian, dan sinkronisasi data ant halaman.
+
+**TUGAS UTAMA ANDA ADALAH MEMPERBAIKI DESAIN UI/UX, SISTEM WARNA, RESPONSIVITAS, IKON, DAN KONSISTENSI KOMPONEN.**
+
+Jangan membuat aplikasi baru dari awal. Perbaiki aplikasi yang sudah tersedia dengan mempertahankan struktur dan fungsi yang telah berjalan.
+
+---
+
+# B. ATURAN UTAMA YANG WAJIB DIPATUHI
+
+Sebelum melakukan perubahan, pahami terlebih dahulu struktur aplikasi, komponen, state, dan alur interaksi yang sudah tersedia.
+
+### 1. Fitur dan logika yang tidak boleh diubah
+
+Pertahankan seluruh komponen berikut:
+
+- Nama aplikasi RuangRencana.
+- Nama AI Assistant Rara.
+- Seluruh percakapan dan respons Rara.
+- Urutan skenario percakapan.
+- Logika pengenalan informasi dari percakapan.
+- Logika penyusunan prioritas.
+- Logika penyusunan jadwal.
+- Logika pengelolaan deadline.
+- Logika sinkronisasi data.
+- Seluruh quick response dan quick chips.
+- Checklist otomatis pada Mode Uji.
+- Seluruh skenario pengujian yang sudah tersedia.
+- Mekanisme perubahan status pengujian.
+- Data dummy dan informasi yang digunakan dalam pengujian.
+
+**Jangan menulis ulang, menyederhanakan, menghapus, atau mengganti isi percakapan Rara.**
+
+**Jangan mengubah logika skenario chat meskipun Anda menemukan cara implementasi yang berbeda.**
+
+### 2. Bagian yang tidak menjadi fokus pengujian
+
+Login, pengaturan akun, edit profil, dan pengelolaan identitas pengguna bukan fokus utama task user testing.
+
+Karena itu:
+- Jangan membuat alur login baru.
+- Jangan menambahkan skenario pengujian login.
+- Jangan mengembangkan fitur edit profil menjadi fitur kompleks.
+- Jangan mengubah fungsi akun yang sudah berjalan.
+- Jika perlu, cukup rapikan tampilan visualnya agar konsisten dengan desain aplikasi.
+
+### 3. Fitur Tambah Tugas tetap tersedia
+
+Berdasarkan feedback, aplikasi perlu memberikan alternatif bagi pengguna untuk memasukkan tugas tanpa harus selalu melalui percakapan dengan Rara.
+
+Karena itu:
+- Pertahankan tombol Tambah Tugas apabila sudah tersedia.
+- Pastikan tombol tersebut memiliki fungsi yang jelas.
+- Sediakan input tugas manual yang sederhana.
+- Jangan mengganti Chat Rara sebagai alur utama.
+- Jangan mengubah skenario percakapan untuk mengakomodasi fitur tersebut.
+- Tugas yang ditambahkan secara manual harus masuk ke sumber data yang sama dengan tugas yang dibuat melalui Rara.
+
+Dengan demikian, pengguna mempunyai dua alternatif:
+1. Menyampaikan kebutuhan melalui percakapan dengan Rara.
+2. Menambahkan tugas secara langsung melalui halaman Tugas.
+
+Keduanya harus tersinkron dengan Kalender dan Notifikasi.
+
+---
+
+# C. REDESIGN SISTEM WARNA
+
+## 1. Gunakan palet warna baru
+
+Saya ingin mengganti dominasi warna lama yang menggunakan maroon dan pink menjadi palet warna hijau dan kuning berdasarkan referensi warna yang diberikan.
+
+Gunakan kode warna berikut sebagai identitas visual baru RuangRencana.
+
+| Warna | Hex Code | Fungsi |
+|---|---|---|
+| Golden Yellow | #FED24F | Highlight dan aksen utama |
+| Bright Yellow | #FFF449 | Aksen tambahan dalam jumlah terbatas |
+| Light Green | #B2D959 | Secondary accent |
+| Fresh Green | #7EC151 | Primary brand color |
+
+## 2. Pembagian penggunaan warna
+
+**Primary: #7EC151**
+
+Gunakan untuk:
+- Primary button.
+- Tombol aksi utama.
+- Active navigation indicator.
+- Icon atau indikator penting.
+- Elemen identitas visual aplikasi.
+
+**Secondary: #B2D959**
+
+Gunakan untuk:
+- Secondary button.
+- Background badge tertentu.
+- Status positif.
+- Highlight komponen yang membutuhkan penekanan ringan.
+
+**Accent: #FED24F**
+
+Gunakan untuk:
+- Indikator deadline.
+- Informasi prioritas sedang.
+- Highlight informasi penting.
+- Elemen pengingat.
+
+**Accent tambahan: #FFF449**
+
+Gunakan secara terbatas untuk:
+- Highlight kecil.
+- Indikator visual.
+- Aksen dekoratif yang tidak mengganggu keterbacaan.
+
+Jangan menjadikan warna kuning terang sebagai background utama seluruh halaman.
+
+## 3. Warna netral
+
+Gunakan warna netral untuk menjaga tampilan tetap profesional.
+
+| Elemen | Warna |
+|---|---|
+| Background utama | #F8FAF5 |
+| Background card | #FFFFFF |
+| Border | #E7EAE2 |
+| Primary text | #263126 |
+| Secondary text | #687267 |
+| Muted text | #92998F |
+| Disabled background | #F1F3EE |
+
+Gunakan warna teks gelap di atas permukaan hijau dan kuning agar tetap mudah dibaca.
+
+Hindari penggunaan teks putih di atas hijau muda apabila kontrasnya tidak mencukupi.
+
+## 4. Aturan penggunaan warna
+
+- Hilangkan dominasi maroon dan pink dari keseluruhan UI.
+- Terapkan palet baru secara konsisten di seluruh halaman.
+- Jangan mencampurkan warna lama dan baru tanpa alasan.
+- Jangan menggunakan gradient berlebihan.
+- Jangan menggunakan terlalu banyak warna dalam satu card.
+- Jangan menjadikan seluruh halaman berwarna hijau atau kuning.
+- Gunakan background netral sebagai dasar.
+- Pastikan warna prioritas dan status tetap mudah dibedakan.
+
+Hasil akhir harus terasa segar, modern, profesional, nyaman dilihat, dan cocok untuk aplikasi produktivitas mahasiswa.
+
+---
+
+# D. REDESIGN IKON
+
+## 1. Masalah yang harus diperbaiki
+
+Ikon pada prototipe sekarang masih terasa generik dan terlalu identik dengan desain aplikasi yang dihasilkan AI.
+
+Saya menginginkan ikon yang lebih natural, sederhana, profesional, dan familiar bagi pengguna.
+
+Jangan menggunakan ikon dekoratif yang terlalu futuristik atau berlebihan.
+
+## 2. Gunakan satu sistem ikon
+
+Jika proyek menggunakan React, gunakan Lucide React sebagai library ikon utama.
+
+Gunakan ikon berikut:
+
+| Komponen | Ikon yang Disarankan |
+|---|---|
+| Beranda | House |
+| Tugas | ListTodo |
+| Kalender | CalendarDays |
+| AI Assistant | MessageCircle |
+| Profil | UserRound |
+| Notifikasi | Bell |
+| Tambah Tugas | Plus |
+| Kirim Pesan | Send |
+| Deadline | CalendarClock |
+| Durasi | Clock3 |
+| Prioritas | Flag |
+| Kelas | BookOpen |
+| Kuis | ClipboardCheck |
+| Catatan | NotebookPen |
+| Edit | Pencil |
+| Hapus | Trash2 |
+| Cari | Search |
+| Selesai | CircleCheck |
+| Tutup | X |
+| Informasi | Info |
+| Pengaturan | Settings2 |
+| Kembali | ChevronLeft |
+| Selanjutnya | ChevronRight |
+| Dropdown | ChevronDown |
+| Mode Uji | SlidersHorizontal |
+
+## 3. Standar desain ikon
+
+- Gunakan strokeWidth sekitar 1.75–2.
+- Gunakan ukuran ikon yang konsisten.
+- Gunakan bentuk line icon.
+- Hindari penggunaan emoji sebagai pengganti ikon navigasi.
+- Hindari penggunaan ikon AI seperti Sparkles secara berlebihan.
+- Jangan menggunakan ilustrasi 3D.
+- Jangan mencampurkan beberapa library ikon.
+- Jangan membuat ikon custom yang tidak memiliki fungsi jelas.
+
+Ukuran ikon:
+- Navigasi: 20–22 px.
+- Tombol: 16–18 px.
+- Informasi kecil: 14–16 px.
+- Ikon card: 18–22 px.
+
+Ikon harus terlihat sebagai bagian dari antarmuka aplikasi produktivitas profesional.
+
+---
+
+# E. PERBAIKAN RESPONSIVITAS KESELURUHAN
+
+Ini merupakan salah satu prioritas tertinggi.
+
+Saat ini beberapa card, komponen chat, dan area konten belum responsif. Terdapat elemen yang terlalu lebar, terlalu tinggi, tidak proporsional, serta memiliki jarak yang tidak konsisten.
+
+Perbaiki seluruh halaman agar dapat menyesuaikan ukuran layar secara otomatis.
+
+## 1. Ukuran layar yang wajib diuji
+
+| Perangkat | Lebar layar |
+|---|---:|
+| Mobile kecil | 360 px |
+| Mobile standar | 390 px |
+| Mobile besar | 480 px |
+| Tablet kecil | 768 px |
+| Tablet besar | 1024 px |
+| Laptop | 1280 px |
+| Desktop | 1440 px |
+| Desktop besar | 1920 px |
+
+## 2. Aturan responsive layout
+
+Gunakan:
+- CSS Grid.
+- Flexbox.
+- Responsive container.
+- Media queries.
+- Max-width yang sesuai.
+- Width: 100% pada komponen yang diperlukan.
+- Min-width: 0 pada elemen grid dan flex yang berpotensi overflow.
+
+Hindari:
+- Fixed width yang terlalu besar.
+- Fixed height yang tidak diperlukan.
+- Absolute positioning untuk menyusun seluruh layout.
+- Card yang dipaksa memiliki tinggi sama meskipun kontennya berbeda.
+- Elemen yang keluar dari viewport.
+- Horizontal scrolling yang tidak diperlukan.
+
+## 3. Struktur breakpoint
+
+**Mobile:**
+- Satu kolom.
+- Card menggunakan lebar penuh.
+- Navigasi disesuaikan agar tidak bertumpuk.
+- Tombol mudah disentuh.
+- Informasi disusun secara vertikal.
+
+**Tablet:**
+- Gunakan satu atau dua kolom sesuai ruang.
+- Card dapat berdampingan jika cukup.
+- Jarak antar elemen tetap proporsional.
+
+**Desktop:**
+- Gunakan container dengan lebar maksimal yang konsisten.
+- Gunakan grid untuk dashboard.
+- Manfaatkan ruang horizontal tanpa membuat konten terlalu melebar.
+- Pertahankan hierarchy visual yang jelas.
+
+Pastikan seluruh halaman tetap nyaman digunakan tanpa harus melakukan zoom.
+
+---
+
+# F. PERBAIKAN KHUSUS HALAMAN AI ASSISTANT
+
+Halaman AI Assistant merupakan salah satu bagian terpenting dari RuangRencana.
+
+Saat ini tampilan chat memiliki masalah:
+- Area kosong terlalu besar.
+- Konten chat tidak proporsional.
+- Quick response terlalu lebar.
+- Input chat terlihat terpisah dari area percakapan.
+- Tombol kirim terlalu besar.
+- Posisi input kurang natural.
+- Tata letak belum responsif.
+
+Perbaiki dengan ketentuan berikut.
+
+## 1. Struktur halaman chat
+
+Susun halaman menjadi empat bagian:
+
+1. Area percakapan.
+2. Pesan dari Rara.
+3. Quick response / saran balasan.
+4. Input composer dan tombol kirim.
+
+Area percakapan harus menjadi bagian utama.
+
+## 2. Bubble percakapan
+
+Untuk pesan Rara:
+- Gunakan background putih.
+- Border tipis.
+- Rounded corner yang proporsional.
+- Teks mudah dibaca.
+- Lebar bubble menyesuaikan isi.
+- Jangan membuat bubble terlalu panjang.
+
+Untuk pesan pengguna:
+- Gunakan background hijau yang lembut.
+- Gunakan warna teks gelap.
+- Posisi pesan di sisi kanan.
+- Lebar bubble maksimal sekitar 75–80% pada desktop.
+- Pada mobile, gunakan lebar maksimal sekitar 90%.
+
+Jarak antar pesan harus konsisten.
+
+## 3. Avatar Rara
+
+Gunakan avatar yang sederhana dan profesional.
+
+Hindari:
+- Robot 3D.
+- Ilustrasi AI futuristik.
+- Efek cahaya berlebihan.
+- Ikon bintang dekoratif yang terlalu besar.
+
+Gunakan ikon MessageCircle atau avatar sederhana yang sesuai identitas Rara.
+
+## 4. Quick response
+
+Pertahankan seluruh isi quick response yang sudah ada.
+
+Jangan mengganti teks atau mengubah fungsi interaksinya.
+
+Perbaiki hanya tampilannya:
+- Gunakan card atau chip dengan border tipis.
+- Background netral.
+- Sudut membulat.
+- Padding proporsional.
+- Teks dapat membungkus otomatis.
+- Tidak boleh keluar dari batas container.
+
+Pada mobile, quick response boleh disusun vertikal apabila diperlukan.
+
+Jangan membuat satu quick response memanjang secara tidak proporsional.
+
+## 5. Input composer
+
+Perbaiki area input chat.
+
+Ketentuan:
+- Input berada di bagian bawah area percakapan.
+- Posisi sticky hanya jika tidak menutupi konten.
+- Gunakan background putih.
+- Border tipis.
+- Rounded corner 14–18 px.
+- Tinggi input menyesuaikan kebutuhan.
+- Tombol kirim memiliki ukuran proporsional.
+- Gunakan ikon Send sederhana.
+- Tombol menggunakan warna primary green.
+
+Pada mobile:
+- Input tidak boleh menabrak quick response.
+- Tombol kirim tidak boleh terpotong.
+- Berikan ruang untuk keyboard perangkat.
+- Perhatikan safe area bagian bawah.
+
+## 6. Hilangkan ruang kosong yang tidak perlu
+
+Jangan menggunakan tinggi tetap yang menyebabkan area chat memiliki ruang kosong sangat besar.
+
+Gunakan layout yang menyesuaikan jumlah pesan dan ukuran layar.
+
+Jika belum ada percakapan, tampilkan pesan sambutan Rara secara proporsional.
+
+Jika percakapan sudah berjalan, posisikan pesan secara natural dan biarkan area chat melakukan scrolling.
+
+---
+
+# G. PERBAIKAN CARD SECARA MENYELURUH
+
+Seluruh card saat ini perlu dirapikan agar memiliki standar desain yang konsisten.
+
+Jangan hanya memperbaiki satu halaman. Terapkan sistem card yang sama di seluruh aplikasi.
+
+## 1. Standar card
+
+| Properti | Ketentuan |
+|---|---|
+| Background | #FFFFFF |
+| Border | 1px solid #E7EAE2 |
+| Border radius | 16–20 px |
+| Shadow | Sangat halus |
+| Padding desktop | 20–24 px |
+| Padding mobile | 14–16 px |
+| Gap | 12–20 px |
+
+Gunakan shadow ringan:
+
+0 2px 8px rgba(0,0,0,0.04)
+
+Jangan membuat card terlalu melayang.
+
+## 2. Hierarchy card
+
+Setiap card harus memiliki struktur:
+
+- Judul.
+- Deskripsi jika diperlukan.
+- Informasi utama.
+- Metadata.
+- Aksi atau tombol jika diperlukan.
+
+Jangan menempatkan seluruh informasi dalam satu baris apabila membuat card terlalu padat.
+
+## 3. Responsivitas card
+
+Pada desktop:
+- Gunakan grid yang proporsional.
+- Card tidak boleh terlalu melebar.
+- Gunakan alignment yang konsisten.
+
+Pada tablet:
+- Card dapat disusun dua kolom.
+- Jika konten padat, gunakan satu kolom.
+
+Pada mobile:
+- Card menggunakan lebar penuh.
+- Konten disusun vertikal.
+- Tombol tidak boleh bertumpuk.
+- Metadata harus dapat wrap.
+- Teks tidak boleh terpotong.
+
+## 4. Hindari masalah berikut
+
+- Card terlalu tinggi tanpa alasan.
+- Card terlalu lebar.
+- Padding tidak konsisten.
+- Tombol keluar dari card.
+- Badge menabrak judul.
+- Ikon terlalu besar.
+- Teks terlalu rapat.
+- Card berbeda-beda tanpa sistem desain.
+- Card terlihat seperti kumpulan komponen yang tidak saling terhubung.
+
+---
+
+# H. PERBAIKAN HALAMAN BERANDA
+
+Halaman Beranda berfungsi sebagai ringkasan aktivitas mahasiswa.
+
+Pertahankan informasi dan fitur yang sudah tersedia.
+
+## Struktur yang diinginkan
+
+### 1. Header
+
+Tampilkan:
+- Sapaan pengguna.
+- Tanggal sesuai skenario yang sedang berjalan.
+- Tombol Lihat Kalender.
+- Tombol Tambah Tugas.
+
+Jangan mengubah logika tanggal yang sudah digunakan oleh skenario pengujian.
+
+### 2. Summary cards
+
+Pertahankan ringkasan:
+- Tugas Hari Ini.
+- Deadline Terdekat.
+- Tugas Selesai.
+- Progress Mingguan.
+
+Aturan desain:
+- Desktop: empat card dalam satu baris jika ruang cukup.
+- Tablet: dua kolom.
+- Mobile: satu atau dua kolom sesuai lebar layar.
+- Gunakan ikon sederhana.
+- Angka menjadi informasi visual utama.
+- Keterangan menggunakan teks sekunder.
+
+Seluruh angka harus berasal dari data yang sama, bukan angka statis yang tidak sinkron.
+
+### 3. AI Assistant section
+
+Pertahankan komponen bantuan Rara.
+
+Rapikan:
+- Heading.
+- Deskripsi.
+- Input percakapan.
+- Tombol Tanya AI.
+- Quick chips.
+
+Jangan mengubah isi quick chips.
+
+### 4. Fokus Hari Ini
+
+Tampilkan daftar tugas yang relevan.
+
+Setiap item dapat menampilkan:
+- Nama tugas.
+- Kategori.
+- Waktu.
+- Durasi.
+- Prioritas.
+- Status.
+
+Pastikan tampilannya tidak terlalu padat.
+
+### 5. Rekomendasi untuk pengguna
+
+Pertahankan card rekomendasi Rara apabila sudah tersedia.
+
+Buat tampilannya lebih sederhana:
+- Rekomendasi utama.
+- Alasan singkat.
+- Langkah pertama.
+- Tombol tindakan.
+
+Jangan menambahkan rekomendasi yang tidak didukung oleh state aplikasi.
+
+### 6. Ringkasan jadwal mingguan
+
+Tampilkan ringkasan kalender secara sederhana.
+
+Pastikan data jadwal sama dengan halaman Kalender.
+
+---
+
+# I. PERBAIKAN HALAMAN TUGAS
+
+Halaman Tugas berfungsi sebagai tempat mengelola seluruh pekerjaan pengguna.
+
+Berbeda dari Kalender, halaman Tugas harus berfokus pada pekerjaan yang perlu diselesaikan.
+
+## 1. Header halaman
+
+Tampilkan:
+- Judul Kelola Tugas.
+- Deskripsi singkat.
+- Tombol Tambah Tugas.
+
+Pertahankan tombol Tambah Tugas sebagai alternatif input manual.
+
+## 2. Fitur tambah tugas
+
+Saat pengguna menekan Tambah Tugas, tampilkan modal atau drawer yang responsif.
+
+Form cukup berisi:
+- Nama tugas.
+- Deskripsi.
+- Kategori.
+- Deadline.
+- Estimasi durasi.
+- Prioritas.
+
+Tambahkan tombol:
+- Simpan Tugas.
+- Batal.
+
+Ketentuan:
+- Validasi input yang diperlukan.
+- Gunakan data store yang sama dengan data tugas dari Rara.
+- Setelah disimpan, tugas langsung muncul di daftar Tugas.
+- Data dapat muncul di Kalender apabila sudah memiliki jadwal.
+- Jangan mengubah alur percakapan Rara.
+
+## 3. Daftar tugas
+
+Pertahankan fitur:
+- Checkbox selesai.
+- Nama tugas.
+- Deskripsi.
+- Deadline.
+- Estimasi.
+- Prioritas.
+- Edit.
+- Hapus.
+
+Rapikan struktur setiap item.
+
+Pada desktop, informasi dapat disusun secara horizontal.
+
+Pada mobile, gunakan susunan vertikal agar mudah dibaca.
+
+## 4. Filter dan pencarian
+
+Pertahankan filter yang tersedia:
+- Semua.
+- Hari Ini.
+- Mendatang.
+- Terlambat.
+- Selesai.
+
+Pastikan filter dapat menyesuaikan lebar layar.
+
+Pada mobile, gunakan horizontal scroll hanya untuk bagian filter apabila memang diperlukan.
+
+## 5. Status prioritas
+
+Gunakan:
+- Tinggi: aksen merah lembut atau warna kontras yang mudah dikenali.
+- Sedang: kuning #FED24F.
+- Rendah: hijau #B2D959.
+
+Jangan menggunakan warna terlalu pekat.
+
+---
+
+# J. PERBAIKAN HALAMAN KALENDER
+
+Kalender harus memiliki fungsi yang berbeda dari halaman Tugas.
+
+**Kalender = kapan kegiatan berlangsung.**
+
+**Tugas = apa yang harus diselesaikan.**
+
+## 1. Struktur kalender
+
+Pertahankan navigasi periode dan pemilihan tanggal.
+
+Tampilkan:
+- Bulan dan tahun.
+- Navigasi tanggal.
+- Hari dalam satu minggu.
+- Jumlah agenda per hari.
+- Agenda pada tanggal terpilih.
+
+Jumlah yang ditampilkan harus menggunakan istilah agenda, bukan selalu tugas.
+
+## 2. Tampilan timeline
+
+Perbaiki tampilan agenda agar lebih menyerupai kalender harian.
+
+Gunakan timeline vertikal dengan rentang waktu 07.00–22.00.
+
+Tampilkan agenda sebagai blok waktu sesuai jam mulai dan selesai.
+
+Contoh struktur:
+
+| Waktu | Agenda |
+|---|---|
+| 07.00–08.00 | Persiapan aktivitas |
+| 09.00–11.00 | Kelas |
+| 11.00–12.00 | Kuis |
+| 13.00–15.00 | Istirahat / waktu kosong |
+| 18.00–20.00 | Sesi pengerjaan proposal |
+
+Data di atas hanya ilustrasi struktur tampilan. Gunakan data skenario aktual aplikasi untuk isi kalender.
+
+## 3. Aturan agenda
+
+Setiap agenda dapat menampilkan:
+- Nama agenda.
+- Jam mulai dan selesai.
+- Kategori.
+- Informasi terkait jika diperlukan.
+
+Jangan menampilkan badge prioritas pada blok kalender.
+
+Jangan menampilkan tombol Pindah Besok di setiap agenda.
+
+Jika agenda merupakan sesi pengerjaan tugas, sediakan tautan Lihat Tugas.
+
+## 4. Responsivitas kalender
+
+Desktop:
+- Timeline dan informasi tambahan dapat ditampilkan berdampingan.
+
+Tablet:
+- Gunakan layout yang lebih sederhana.
+
+Mobile:
+- Timeline memenuhi lebar layar.
+- Jam tidak boleh terpotong.
+- Blok agenda tidak boleh bertumpuk secara tidak sengaja.
+- Informasi agenda dapat ditampilkan dalam susunan vertikal.
+
+---
+
+# K. PERBAIKAN NOTIFIKASI
+
+Pertahankan ikon lonceng di header.
+
+Gunakan ikon Bell sederhana.
+
+## 1. Perilaku
+
+Ketika diklik:
+- Tampilkan dropdown atau popover.
+- Posisi panel harus mengikuti posisi ikon.
+- Panel tidak boleh keluar dari viewport.
+- Klik di luar panel dapat menutupnya.
+
+## 2. Isi notifikasi
+
+Tampilkan:
+- Judul pengingat.
+- Tanggal.
+- Waktu.
+- Status.
+- Tautan Lihat Tugas jika relevan.
+
+Gunakan informasi yang berasal dari data aplikasi.
+
+Jika tidak ada notifikasi, tampilkan:
+
+"Belum ada pengingat."
+
+## 3. Responsivitas
+
+Pada desktop, gunakan dropdown yang proporsional.
+
+Pada mobile, gunakan panel yang tidak melebihi lebar layar.
+
+Jangan menampilkan pengingat yang sama berulang kali pada beberapa halaman tanpa kebutuhan.
+
+---
+
+# L. PERBAIKAN HALAMAN PROFIL
+
+Halaman Profil bukan fokus utama pengujian.
+
+Karena itu:
+- Pertahankan informasi pengguna.
+- Pertahankan fungsi Edit Profil yang sudah tersedia.
+- Jangan menambahkan fitur akun baru.
+- Jangan mengubah logika pengguna.
+- Cukup rapikan spacing, card, typography, warna, dan responsivitas.
+
+Jangan menghabiskan waktu pengembangan pada fitur profil dibandingkan halaman utama yang menjadi fokus pengujian.
+
+---
+
+# M. PERBAIKAN MODE UJI
+
+Mode Uji merupakan bagian penting dari prototipe.
+
+Pertahankan seluruh fungsi yang sudah ada.
+
+**JANGAN mengubah:**
+- Jumlah checklist.
+- Nama skenario.
+- Urutan skenario.
+- Logika pass/fail.
+- Kondisi checklist.
+- Mekanisme pengujian.
+- Hubungan skenario dengan percakapan.
+
+Fokus hanya pada tampilan:
+- Badge Mode Uji.
+- Panel checklist.
+- Status pengujian.
+- Indikator progress.
+- Tombol kontrol.
+
+Pastikan tampilannya tetap nyaman pada layar kecil.
+
+---
+
+# N. SISTEM TYPOGRAPHY
+
+Gunakan font yang konsisten di seluruh aplikasi.
+
+Rekomendasi:
+- Plus Jakarta Sans.
+- Alternatif: Inter.
+
+Gunakan hierarchy berikut:
+
+| Elemen | Ukuran |
+|---|---:|
+| Page heading | 28–32 px |
+| Section heading | 20–24 px |
+| Card heading | 16–18 px |
+| Body text | 14–16 px |
+| Metadata | 12–14 px |
+| Button text | 14–16 px |
+
+Aturan:
+- Jangan terlalu banyak menggunakan font weight bold.
+- Gunakan line-height yang nyaman.
+- Jangan membuat teks terlalu kecil.
+- Hindari teks yang terlalu panjang dalam satu baris.
+- Gunakan warna teks sekunder untuk informasi pendukung.
+
+---
+
+# O. SISTEM SPACING DAN LAYOUT
+
+Gunakan sistem spacing yang konsisten:
+
+| Token | Ukuran |
+|---|---:|
+| XS | 4 px |
+| SM | 8 px |
+| MD | 12 px |
+| LG | 16 px |
+| XL | 20 px |
+| 2XL | 24 px |
+| 3XL | 32 px |
+| 4XL | 40 px |
+
+Terapkan pada:
+- Margin.
+- Padding.
+- Jarak antarcard.
+- Jarak antarsection.
+- Jarak teks dan ikon.
+- Jarak tombol.
+
+Jangan membuat setiap halaman memiliki spacing yang berbeda tanpa alasan.
+
+---
+
+# P. NAVIGASI DAN HEADER
+
+Pertahankan seluruh menu navigasi:
+
+- Beranda.
+- Tugas.
+- Kalender.
+- AI Assistant.
+- Profil.
+
+Pertahankan ikon notifikasi dan Mode Uji.
+
+Perbaiki:
+- Alignment.
+- Spacing.
+- Ukuran logo.
+- Ukuran teks.
+- Active state.
+- Hover state.
+- Responsive behavior.
+
+Pada desktop, gunakan navigasi horizontal.
+
+Pada mobile, gunakan navigasi yang sesuai, misalnya menu ringkas atau bottom navigation jika lebih efektif.
+
+Jangan sampai seluruh menu dipaksakan berada dalam satu baris hingga bertumpuk.
+
+---
+
+# Q. IMPLEMENTASI TEKNIS
+
+Sebelum melakukan perubahan:
+
+1. Periksa struktur folder proyek.
+2. Identifikasi framework yang digunakan.
+3. Periksa seluruh halaman dan komponen.
+4. Identifikasi state yang digunakan.
+5. Identifikasi fungsi percakapan Rara.
+6. Identifikasi fungsi checklist Mode Uji.
+7. Identifikasi sumber data tugas, kalender, dan notifikasi.
+
+Kemudian lakukan perbaikan dengan ketentuan:
+
+- Gunakan komponen reusable.
+- Gunakan design tokens untuk warna dan spacing.
+- Hindari duplikasi CSS.
+- Hindari inline styling yang tidak diperlukan.
+- Gunakan CSS Grid dan Flexbox.
+- Gunakan media queries.
+- Pertahankan komponen dan fungsi yang sudah berjalan.
+- Jangan mengganti framework.
+- Jangan menghapus dependensi yang masih digunakan.
+- Jangan melakukan refactoring besar yang tidak diperlukan.
+
+Jika perlu mengubah struktur komponen, pastikan seluruh fungsi lama tetap berjalan.
+
+---
+
+# R. PENGUJIAN SETELAH REDESIGN
+
+Setelah selesai, lakukan pengujian mandiri.
+
+## 1. Visual testing
+
+Periksa seluruh halaman:
+- Beranda.
+- Tugas.
+- Kalender.
+- AI Assistant.
+- Profil.
+- Notifikasi.
+- Mode Uji.
+
+Pastikan:
+- Warna konsisten.
+- Ikon konsisten.
+- Card rapi.
+- Typography konsisten.
+- Tidak ada elemen bertumpuk.
+- Tidak ada teks terpotong.
+- Tidak ada horizontal overflow.
+
+## 2. Responsive testing
+
+Uji pada:
+- 360 px.
+- 390 px.
+- 480 px.
+- 768 px.
+- 1024 px.
+- 1280 px.
+- 1440 px.
+- 1920 px.
+
+Pastikan setiap halaman tetap berfungsi dan terlihat proporsional.
+
+## 3. Functional testing
+
+Pastikan:
+- Percakapan Rara tetap berjalan.
+- Quick chips tetap berfungsi.
+- Skenario chat tetap sama.
+- Tombol kirim tetap berfungsi.
+- Tambah Tugas berfungsi.
+- Edit dan hapus tugas tetap berfungsi.
+- Checkbox selesai tetap berfungsi.
+- Data tugas manual dan data dari Rara tersinkron.
+- Kalender menampilkan data yang sesuai.
+- Notifikasi menampilkan data yang sesuai.
+- Mode Uji tetap berfungsi.
+- Checklist otomatis tetap berjalan.
+
+## 4. Regression testing
+
+Bandingkan fungsi aplikasi sebelum dan sesudah redesign.
+
+Tidak boleh ada fitur lama yang rusak atau hilang karena perubahan visual.
+
+---
+
+# S. KRITERIA HASIL AKHIR
+
+Saya menginginkan hasil akhir dengan karakteristik berikut:
+
+1. Warna hijau dan kuning menjadi identitas baru RuangRencana.
+2. Tampilan lebih bersih dan profesional.
+3. Tidak terlihat seperti template AI yang dihasilkan secara otomatis.
+4. Ikon sederhana, natural, dan konsisten.
+5. Card memiliki ukuran dan spacing yang proporsional.
+6. Seluruh halaman responsif.
+7. Halaman chat lebih natural dan tidak memiliki ruang kosong berlebihan.
+8. Navigasi lebih rapi.
+9. Informasi mudah dibaca.
+10. Pengalaman penggunaan tetap sederhana.
+11. Seluruh fitur utama tetap berfungsi.
+12. Tidak ada perubahan pada skenario percakapan dan checklist pengujian.
+
+## PRIORITAS PENGERJAAN
+
+Kerjakan dengan urutan berikut:
+
+| Prioritas | Pekerjaan |
+|---|---|
+| 1 | Audit struktur dan fungsi aplikasi |
+| 2 | Terapkan design system warna baru |
+| 3 | Perbaiki sistem ikon |
+| 4 | Perbaiki responsive layout global |
+| 5 | Perbaiki halaman AI Assistant |
+| 6 | Perbaiki card dan dashboard |
+| 7 | Perbaiki halaman Tugas |
+| 8 | Perbaiki halaman Kalender |
+| 9 | Perbaiki Notifikasi |
+| 10 | Rapikan Profil dan Mode Uji |
+| 11 | Lakukan responsive dan functional testing |
+
+---
+
+# T. INSTRUKSI PENUTUP
+
+**PENTING: JANGAN MEMBUAT ULANG APLIKASI DARI NOL.**
+
+Saya tidak meminta perubahan konsep aplikasi. Saya meminta perbaikan kualitas desain dan pengalaman pengguna dari prototipe yang sudah ada.
+
+Fokus pada tiga hal paling penting:
+
+1. **VISUAL QUALITY:** warna, ikon, card, typography, spacing, dan konsistensi UI.
+2. **RESPONSIVENESS:** seluruh komponen harus menyesuaikan ukuran layar dengan baik.
+3. **FUNCTIONAL PRESERVATION:** seluruh logika percakapan Rara, skenario pengujian, checklist, dan sinkronisasi data harus tetap sama.
+
+Jangan hanya memperbaiki tampilan desktop. Pastikan versi mobile dan tablet juga benar-benar diperbaiki.
+
+Jangan berhenti setelah mengubah warna. Periksa setiap halaman dan setiap komponen.
+
+Setelah implementasi, tampilkan hasil akhir yang sudah diperbaiki dan pastikan aplikasi dapat dijalankan tanpa error.
+
+**HASIL YANG DIHARAPKAN: RUANGRENCANA DENGAN DESAIN MODERN, CLEAN, RESPONSIVE, PROFESIONAL, DAN SIAP DIGUNAKAN UNTUK PENGUJIAN PENGGUNA, TANPA MENGUBAH LOGIKA EKSPERIMEN YANG SUDAH ADA.**
