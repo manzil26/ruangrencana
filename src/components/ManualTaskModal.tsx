@@ -1,6 +1,53 @@
 import React, { useState } from 'react';
 import { X, Plus, Calendar, Clock, Flag, FileText, AlertCircle } from 'lucide-react';
+
 import { TodoItem } from '../types';
+
+// Ambil tanggal hari ini berdasarkan zona waktu Jakarta, bukan tanggal statis.
+const getJakartaTodayISO = (): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+
+const getDurationInMinutes = (duration: string): number => {
+  const match = String(duration || '').match(/(\d+)\s*(jam|menit)/i);
+  if (!match) return 60;
+  const amount = Number(match[1]);
+  return match[2].toLowerCase() === 'jam' ? amount * 60 : amount;
+};
+
+// Buat sesi pada TANGGAL DEADLINE yang dipilih pengguna.
+// Semua perhitungan jam dilakukan sebagai menit dalam satu hari (WIB),
+// sehingga tidak ada pergeseran tanggal akibat konversi timezone JavaScript.
+const buildScheduledCalendar = (
+  dateISO: string,
+  deadlineTime: string,
+  durationMinutes: number
+): NonNullable<TodoItem['scheduledCalendar']> => {
+  const [hour, minute] = deadlineTime.split(':').map(Number);
+  const deadlineTotalMinutes = hour * 60 + minute;
+  const startTotalMinutes = Math.max(0, deadlineTotalMinutes - durationMinutes);
+  const startHour = Math.floor(startTotalMinutes / 60);
+  const startMinute = startTotalMinutes % 60;
+
+  const [year, month, day] = dateISO.split('-').map(Number);
+  const dateForLabel = new Date(Date.UTC(year, month - 1, day, 12));
+  const displayDate = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(dateForLabel);
+
+  const startTime = `${String(startHour).padStart(2, '0')}.${String(startMinute).padStart(2, '0')}`;
+  const endTime = `${String(hour).padStart(2, '0')}.${String(minute).padStart(2, '0')}`;
+
+  return { date: dateISO, displayDate, startTime, endTime };
+};
 
 interface ManualTaskModalProps {
   isOpen: boolean;
@@ -14,7 +61,7 @@ export const ManualTaskModal: React.FC<ManualTaskModalProps> = ({
   onAddTask,
 }) => {
   const [title, setTitle] = useState('');
-  const [deadlineDate, setDeadlineDate] = useState('2026-11-04');
+  const [deadlineDate, setDeadlineDate] = useState<string>(getJakartaTodayISO);
   const [deadlineTime, setDeadlineTime] = useState('23:59');
   const [estimationPreset, setEstimationPreset] = useState<'15 menit' | '30 menit' | '1 jam' | '2 jam' | 'custom'>('1 jam');
   const [customMinutes, setCustomMinutes] = useState('45');
@@ -51,10 +98,31 @@ export const ManualTaskModal: React.FC<ManualTaskModalProps> = ({
 
     setErrorMessage(null);
 
+    const customValue = Number(customMinutes);
+    if (estimationPreset === 'custom' && (!Number.isFinite(customValue) || customValue < 5 || customValue > 600)) {
+      setErrorMessage('Estimasi khusus harus antara 5 sampai 600 menit.');
+      return;
+    }
+
     const calculatedEstimasi =
       estimationPreset === 'custom'
-        ? `${customMinutes ? customMinutes.trim() : '30'} menit`
+        ? `${customValue} menit`
         : estimationPreset;
+    const durationMinutes = getDurationInMinutes(calculatedEstimasi);
+    const [deadlineHour, deadlineMinute] = deadlineTime.trim().split(':').map(Number);
+    const deadlineTotalMinutes = deadlineHour * 60 + deadlineMinute;
+    if (deadlineTotalMinutes < durationMinutes) {
+      setErrorMessage(
+        'Estimasi pengerjaan tidak muat sebelum deadline pada tanggal tersebut. Pilih jam deadline yang lebih lambat atau kurangi estimasi.'
+      );
+      return;
+    }
+
+    const scheduledCalendar = buildScheduledCalendar(
+      deadlineDate.trim(),
+      deadlineTime.trim(),
+      durationMinutes
+    );
 
     const formattedDeadline = formatDeadlineString(deadlineDate.trim(), deadlineTime.trim());
 
@@ -67,6 +135,7 @@ export const ManualTaskModal: React.FC<ManualTaskModalProps> = ({
       estimatedDuration: calculatedEstimasi,
       category: 'Kuliah',
       completed: false,
+      scheduledCalendar,
       isManual: true,
       source: 'manual',
     };
@@ -101,7 +170,7 @@ export const ManualTaskModal: React.FC<ManualTaskModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-[#263126] truncate">Tambah Tugas Manual</h3>
-              <p className="text-[11px] text-[#687267] truncate">Input tugas mandiri di halaman To-Do</p>
+              <p className="text-[11px] text-[#687267] truncate">Tugas otomatis masuk ke To-Do dan Kalender</p>
             </div>
           </div>
           <button
@@ -277,7 +346,7 @@ export const ManualTaskModal: React.FC<ManualTaskModalProps> = ({
           </div>
 
           <div className="p-2.5 bg-[#F8FAF5] rounded-xl border border-[#E7EAE2] text-[11px] text-[#687267] leading-relaxed">
-            ℹ️ Tugas manual tidak otomatis masuk ke Kalender dan tidak membuat pengingat.
+            ℹ️ Tugas akan otomatis masuk ke Kalender. Sesi pengerjaan dihitung mundur dari deadline sesuai estimasi durasi.
           </div>
 
           {/* Actions */}

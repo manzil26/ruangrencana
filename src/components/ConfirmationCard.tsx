@@ -37,10 +37,11 @@ export const ConfirmationCard: React.FC<ConfirmationCardProps> = ({
     }
   };
 
-  return (
-    <div className="bg-white rounded-2xl border border-[#E7EAE2] shadow-sm overflow-hidden my-2.5 w-full max-w-full animate-fadeIn">
-      {/* Card Header */}
-      <div className="bg-[#E8F5D8] px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-[#D2EBB0] flex items-center justify-between gap-2">
+return (
+  <div className="relative bg-white rounded-2xl border border-[#E7EAE2] shadow-sm overflow-visible my-2.5 w-full max-w-full animate-fadeIn">
+
+    {/* Card Header - Sticky */}
+    <div className="sticky top-0 z-50 bg-[#E8F5D8] px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-[#D2EBB0] rounded-t-2xl flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <CalendarCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#263126] shrink-0" strokeWidth={2} />
           <span className="text-xs sm:text-sm font-bold text-[#263126] truncate">Kartu Konfirmasi</span>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarDays,
   ChevronLeft,
@@ -33,6 +33,11 @@ const getJakartaTodayISO = (): string => {
   const month = parts.find((part) => part.type === 'month')?.value ?? '01';
   const day = parts.find((part) => part.type === 'day')?.value ?? '01';
   return `${year}-${month}-${day}`;
+};
+
+const normalizeDateKey = (value: unknown): string => {
+  const raw = String(value ?? '').trim();
+  return raw.match(/([0-9]{4}-[0-9]{2}-[0-9]{2})/)?.[1] ?? '';
 };
 
 const addDaysToISO = (isoDate: string, days: number): string => {
@@ -88,22 +93,94 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   simulateConflict,
   focusDate,
 }) => {
-  const initialDate = focusDate || getJakartaTodayISO();
+  const initialDate = normalizeDateKey(focusDate) || getJakartaTodayISO();
   const [selectedDateStr, setSelectedDateStr] = useState<string>(initialDate);
   const [weekStartStr, setWeekStartStr] = useState<string>(() => getMondayISO(initialDate));
 
   useEffect(() => {
-    if (!focusDate) return;
-    setSelectedDateStr(focusDate);
-    setWeekStartStr(getMondayISO(focusDate));
+    const nextFocusDate = normalizeDateKey(focusDate);
+    if (!nextFocusDate) return;
+    setSelectedDateStr(nextFocusDate);
+    setWeekStartStr(getMondayISO(nextFocusDate));
   }, [focusDate]);
+
+  // Track agenda changes from the parent (App.tsx).
+  // When a new or rescheduled event arrives, automatically open its date.
+  // The event list itself remains controlled by the parent component.
+  const previousEventsRef = useRef(
+    new Map(events.map((event) => [event.id, {
+      date: normalizeDateKey(event.date),
+      startTime: event.startTime,
+      endTime: event.endTime,
+      title: event.title,
+    }]))
+  );
+  const hasMountedEventsEffectRef = useRef(false);
+
+  useEffect(() => {
+    const previousEvents = previousEventsRef.current;
+
+    // Skip the first effect run: the initial list is not a newly added agenda.
+    if (!hasMountedEventsEffectRef.current) {
+      hasMountedEventsEffectRef.current = true;
+      previousEventsRef.current = new Map(
+        events.map((event) => [event.id, {
+          date: normalizeDateKey(event.date),
+          startTime: event.startTime,
+          endTime: event.endTime,
+          title: event.title,
+        }])
+      );
+      return;
+    }
+
+    const changedEvents = events.filter((event) => {
+      const previous = previousEvents.get(event.id);
+      return (
+        !previous ||
+        previous.date !== normalizeDateKey(event.date) ||
+        previous.startTime !== event.startTime ||
+        previous.endTime !== event.endTime ||
+        previous.title !== event.title
+      );
+    });
+
+    previousEventsRef.current = new Map(
+      events.map((event) => [event.id, {
+        date: normalizeDateKey(event.date),
+        startTime: event.startTime,
+        endTime: event.endTime,
+        title: event.title,
+      }])
+    );
+
+    if (changedEvents.length === 0) return;
+
+    const sortedChangedEvents = [...changedEvents].sort((a, b) => {
+      const aKey = `${normalizeDateKey(a.date)} ${a.startTime}`;
+      const bKey = `${normalizeDateKey(b.date)} ${b.startTime}`;
+      return aKey.localeCompare(bKey);
+    });
+    const latestChangedEvent = sortedChangedEvents[sortedChangedEvents.length - 1];
+    const changedDate = normalizeDateKey(latestChangedEvent?.date);
+
+    if (changedDate) {
+      setSelectedDateStr(changedDate);
+      setWeekStartStr(getMondayISO(changedDate));
+    }
+  }, [events]);
+
+  const normalizedEvents = events.map((event) => ({
+    ...event,
+    date: normalizeDateKey(event.date),
+  }));
 
   const weekDays = buildWeekDays(weekStartStr);
   const selectedDayInfo =
     weekDays.find((day) => day.dateStr === selectedDateStr) || weekDays[0];
 
-  // Events for the selected date
-  const dayEvents = events.filter((ev) => ev.date === selectedDateStr);
+  // Events for the selected date; tolerate both YYYY-MM-DD and ISO timestamps.
+  const dayEvents = normalizedEvents.filter((event) => event.date === selectedDateStr);
 
   const getClockMinutes = (timeStr: string): number => {
     const [rawHour, rawMinute] = String(timeStr || '').replace(':', '.').split('.');
@@ -252,7 +329,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         <div className="overflow-x-auto no-scrollbar snap-x">
           <div className="grid grid-cols-7 gap-1 sm:gap-2 min-w-[290px] w-full">
             {weekDays.map((item) => {
-              const count = events.filter((e) => e.date === item.dateStr).length;
+              const count = normalizedEvents.filter((event) => event.date === item.dateStr).length;
               const isSelected = item.dateStr === selectedDateStr;
 
               return (

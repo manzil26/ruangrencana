@@ -41,7 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
   const activeReminderCount = reminders.filter((r) => r.active).length;
 
   return (
-    <header className="bg-white border-b border-[#E7EAE2] sticky top-0 z-30 transition-all shadow-card-std pt-[env(safe-area-inset-top,0px)]">
+   <header className="sticky top-0 z-50 w-full bg-white border-b border-[#E7EAE2] shadow-card-std transition-all pt-[env(safe-area-inset-top,0px)]">
       {/* Main Navigation Bar - Max 56px on mobile */}
       <div className="h-14 px-3 sm:px-6 flex items-center justify-between gap-2">
         {/* Left: Brand Logo & Simulation Clock */}

@@ -39,9 +39,8 @@ const parseDeadlineISO = (value: string): string | null => {
   const today = getJakartaTodayISO();
 
   if (!raw) return null;
-  if (/\\d{4}-\\d{2}-\\d{2}/.test(raw)) {
-    return raw.match(/\\d{4}-\\d{2}-\\d{2}/)?.[0] || null;
-  }
+  const isoMatch = raw.match(/\d{4}-\d{2}-\d{2}/);
+  if (isoMatch) return isoMatch[0];
   if (raw.includes('hari ini')) return today;
 
   const base = new Date(`${today}T12:00:00`);
@@ -51,10 +50,21 @@ const parseDeadlineISO = (value: string): string | null => {
   }
 
   const monthNames: Record<string, number> = {
-    januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
-    juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+    januari: 1, jan: 1,
+    februari: 2, feb: 2,
+    maret: 3, mar: 3,
+    april: 4, apr: 4,
+    mei: 5,
+    juni: 6, jun: 6,
+    juli: 7, jul: 7,
+    agustus: 8, agu: 8, agt: 8,
+    september: 9, sep: 9,
+    oktober: 10, okt: 10,
+    november: 11, nov: 11,
+    desember: 12, des: 12,
   };
-  const match = raw.match(/\\b(\\d{1,2})\\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)(?:\\s+(\\d{4}))?\\b/);
+  const monthPattern = Object.keys(monthNames).join('|');
+  const match = raw.match(new RegExp(`\\b(\\d{1,2})\\s+(${monthPattern})(?:\\s+(\\d{4}))?\\b`));
   if (!match) return null;
 
   const day = Number(match[1]);
