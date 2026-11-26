@@ -1681,21 +1681,17 @@
 // }
 import express from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+export const app = express();
 
-const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 18000);
-
 app.use(express.json({ limit: '1mb' }));
 
 // Initialize Gemini only when a usable API key is configured.
@@ -3341,25 +3337,59 @@ Riwayat percakapan dikirim sebagai urutan pesan terpisah pada isi percakapan. Gu
 });
 
 // Vite middleware in development or static hosting in production.
+// Vite middleware in development or static hosting in production.
 async function startServer() {
   if (!isProduction) {
-    const { createServer: createViteServer } = await import('vite');
+
+    // Import Vite dynamically to prevent Netlify bundling it.
+    const vitePackageName = 'vite';
+
+    const { createServer: createViteServer } =
+      await import(vitePackageName);
+
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
     app.use(vite.middlewares);
+
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
+
+    const distPath = path.resolve(process.cwd(), 'dist');
+
     app.use(express.static(distPath));
+
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`RuangRencana server running on http://0.0.0.0:${PORT}`);
+    console.log(
+      `RuangRencana server running on http://0.0.0.0:${PORT}`
+    );
   });
 }
 
-startServer();
+// Detect serverless environment.
+const isServerlessRuntime =
+  Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
+  Boolean(process.env.LAMBDA_TASK_ROOT);
+
+// Detect whether server.ts is executed directly.
+const entryFile = process.argv[1]
+  ? path.basename(process.argv[1]).toLowerCase()
+  : '';
+
+const isDirectRun =
+  !isServerlessRuntime &&
+  /^server\.(ts|js|mjs|cjs)$/.test(entryFile);
+
+// Start server only when running locally.
+if (isDirectRun) {
+  void startServer().catch((error) => {
+    console.error('RuangRencana server failed to start:', error);
+    process.exitCode = 1;
+  });
+}
