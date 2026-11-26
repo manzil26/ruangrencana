@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import {
-  SlidersHorizontal,
-  ChevronDown,
-  ChevronUp,
   Bell,
   Check,
   ChevronRight,
 } from 'lucide-react';
 import { NotificationDropdown } from './NotificationDropdown';
-import { ReminderItem } from '../types';
+import { ReminderItem, TodoItem } from '../types';
 
 export type NavTabType = 'beranda' | 'todo' | 'kalender' | 'chat' | 'profil';
 
@@ -22,6 +19,7 @@ interface HeaderProps {
   simulatePriorityConfusion: boolean;
   testedCount: number;
   reminders: ReminderItem[];
+  tasks: TodoItem[];
   simulationTime?: string;
 }
 
@@ -35,13 +33,16 @@ export const Header: React.FC<HeaderProps> = ({
   simulatePriorityConfusion,
   testedCount,
   reminders,
-  simulationTime = '16.00 WIB',
+  tasks,
 }) => {
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  const activeReminderCount = reminders.filter((r) => r.active).length;
+
+  // Jumlah badge diambil langsung dari NotificationDropdown, sehingga selalu
+  // sama dengan jumlah pengingat yang tampil di panel (tidak dihitung ulang di sini).
+  const [activeReminderCount, setActiveReminderCount] = useState(0);
 
   return (
-   <header className="sticky top-0 z-50 w-full bg-white border-b border-[#E7EAE2] shadow-card-std transition-all pt-[env(safe-area-inset-top,0px)]">
+    <header className="bg-white border-b border-[#E7EAE2] sticky top-0 z-30 transition-all shadow-card-std pt-[env(safe-area-inset-top,0px)]">
       {/* Main Navigation Bar - Max 56px on mobile */}
       <div className="h-14 px-3 sm:px-6 flex items-center justify-between gap-2">
         {/* Left: Brand Logo & Simulation Clock */}
@@ -57,12 +58,6 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="text-base sm:text-lg font-extrabold text-[#263126] tracking-tight">Ruang</span>
               <span className="text-base sm:text-lg font-extrabold text-[#7EC151] tracking-tight">Rencana</span>
             </div>
-          </div>
-
-          {/* Jam Simulasi (12-13px, single line, truncates on narrow screens) */}
-          <div className="hidden xs:flex sm:flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F8FAF5] border border-[#E7EAE2] text-[12px] text-[#687267] font-medium shrink-0 max-w-[95px] sm:max-w-none truncate">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#7EC151] shrink-0 animate-pulse" />
-            <span className="truncate">{simulationTime}</span>
           </div>
         </div>
 
@@ -96,23 +91,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right Action Icons: Mode Uji, Bell, Avatar */}
         <div className="flex items-center gap-1.5 sm:gap-2 relative shrink-0">
-          {/* Mode Uji Trigger Button */}
-          <button
-            onClick={onToggleTestMode}
-            className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer min-h-[36px] sm:min-h-[40px] ${
-              isTestModeOpen
-                ? 'bg-[#E8F5D8] text-[#263126] border-[#7EC151]/50 shadow-xs'
-                : 'bg-white text-[#687267] border-[#E7EAE2] hover:bg-[#F8FAF5]'
-            }`}
-            title="Buka Panel Mode Uji Percakapan"
-            aria-label="Mode Uji"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#7EC151]" strokeWidth={2} />
-            <span className="text-[11px] sm:text-xs">Uji</span>
-            <span className="text-[10px] bg-[#7EC151] text-white px-1.5 py-0.2 rounded-full font-bold leading-tight">
-              {testedCount}/14
-            </span>
-          </button>
+          {/* Mode Uji sengaja disembunyikan saat pengujian pengguna. */}
 
           {/* Bell Notification Icon with Badge */}
           <div className="relative">
@@ -139,7 +118,9 @@ export const Header: React.FC<HeaderProps> = ({
               isOpen={isNotificationOpen}
               onClose={() => setIsNotificationOpen(false)}
               reminders={reminders}
+              tasks={tasks}
               onNavigateToTasks={() => onChangeTab('todo')}
+              onCountChange={setActiveReminderCount}
             />
           </div>
 
@@ -194,4 +175,3 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
-

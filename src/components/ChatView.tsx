@@ -425,11 +425,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       <RotateCcw className="w-4 h-4" strokeWidth={2} />
                       <span>Coba lagi</span>
                     </button>
-                    {simulateSaveFailure && (
+                    {/* {simulateSaveFailure && (
                       <span className="text-[11px] text-amber-900 bg-[#FEF3C7] px-3 py-1.5 rounded-lg border border-[#FED24F] font-medium leading-snug">
                         Toggle &quot;Simulasikan gagal simpan&quot; masih aktif di Mode Uji.
                       </span>
-                    )}
+                    )} */}
                   </div>
                 )}
 

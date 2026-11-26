@@ -2052,6 +2052,7 @@ import { HomeView } from './components/HomeView';
 import { ProfileView } from './components/ProfileView';
 import { ManualTaskModal } from './components/ManualTaskModal';
 import { Bot, CircleCheck, FlaskConical } from 'lucide-react';
+
 import {
   CONFLICT_EVENT,
   createSavedCalendarEvents,
@@ -2116,6 +2117,7 @@ const INITIAL_TODOS: TodoItem[] = [
     description: 'Finalisasi visual dan pembagian bagian presentasi.',
   },
 ];
+
 
 const INITIAL_CALENDAR_EVENTS: CalendarEvent[] = [
   {
@@ -2413,17 +2415,70 @@ const makeCalendarEvent = (data: Record<string, any>, relatedTodoId?: string): C
   };
 };
 
-const makeTodoItem = (data: Record<string, any>): TodoItem => ({
-  id: `ai-todo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-  title: String(data.title || 'Tugas baru'),
-  deadline: String(data.deadline || data.date || 'Belum ditentukan'),
-  estimatedDuration: String(data.estimatedDuration || 'Belum ditentukan'),
-  priority: normalizePriority(data.priority),
-  category: String(data.category || 'Kuliah'),
-  completed: false,
-  description: data.description ? String(data.description) : undefined,
-  source: 'rara',
-});
+const makeTodoItem = (data: Record<string, any>): TodoItem => {
+  // Pastikan tugas yang dibuat melalui Rara juga memiliki tanggal dan jam
+  // deadline yang bisa dipakai oleh sistem pengingat otomatis.
+  const rawDeadlineValue =
+    data.deadline && !/belum ditentukan/i.test(String(data.deadline))
+      ? data.deadline
+      : data.date;
+  const rawDeadline = String(rawDeadlineValue || '').trim();
+  const parsedDeadline = parseManualDeadline(rawDeadline);
+
+  const existingSchedule = data.scheduledCalendar;
+  const scheduleDate =
+    normalizeCalendarISODate(existingSchedule?.date) ||
+    parsedDeadline?.date ||
+    (rawDeadline ? toISODate(rawDeadline) : '');
+
+  const plannedTimeMatches =
+    String(data.plannedTime || '').match(/\b\d{1,2}[:.]\d{2}\b/g) || [];
+  const plannedStartTime = plannedTimeMatches[0];
+  const plannedEndTime =
+    plannedTimeMatches.length > 1
+      ? plannedTimeMatches[plannedTimeMatches.length - 1]
+      : undefined;
+
+  const endTimeValue =
+    existingSchedule?.endTime ||
+    data.deadlineTime ||
+    data.dueTime ||
+    parsedDeadline?.time ||
+    data.endTime ||
+    plannedEndTime ||
+    data.time;
+  const endTime = endTimeValue ? toUiTime(endTimeValue, '') : '';
+
+  const startTimeValue =
+    existingSchedule?.startTime ||
+    data.startTime ||
+    plannedStartTime ||
+    endTime;
+  const startTime = startTimeValue ? toUiTime(startTimeValue, endTime || '09.00') : '';
+
+  const scheduledCalendar =
+    scheduleDate && endTime
+      ? {
+          date: scheduleDate,
+          displayDate: toDisplayDateShort(scheduleDate),
+          startTime: startTime || endTime,
+          endTime,
+        }
+      : undefined;
+
+  return {
+    id: `ai-todo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title: String(data.title || 'Tugas baru'),
+    deadline: String(rawDeadlineValue || 'Belum ditentukan'),
+    estimatedDuration: String(data.estimatedDuration || 'Belum ditentukan'),
+    priority: normalizePriority(data.priority),
+    category: String(data.category || 'Kuliah'),
+    completed: false,
+    description: data.description ? String(data.description) : undefined,
+    scheduledCalendar,
+    source: 'rara',
+  };
+};
 
 
 export default function App() {
@@ -3733,7 +3788,7 @@ export default function App() {
       {/* Mobile & Desktop App Shell Wrapper */}
      <div className="app-shell flex flex-col h-full min-h-0 w-full overflow-hidden border-x border-[#E7EAE2] shadow-sm">
         {/* App Header with simulation clock & Mode Uji toggle */}
-        <Header
+       <Header
           activeTab={activeTab}
           onChangeTab={handleTabChange}
           isTestModeOpen={isTestModeOpen}
@@ -3743,6 +3798,7 @@ export default function App() {
           simulatePriorityConfusion={simulatePriorityConfusion}
           testedCount={verifiedCount}
           reminders={reminders}
+          tasks={todoItems}
           simulationTime={formatMenit(menitSimulasiRef.current)}
         />
 
@@ -3787,27 +3843,29 @@ export default function App() {
 
           {activeTab === 'chat' && (
             <div className="rr-chat-screen">
-              <div className="rr-chat-mode-toolbar flex items-center justify-between gap-3 px-3 py-2.5 bg-white border-b border-[#E7EAE2]">
+              <div className="rr-chat-mode-toolbar flex items-center justify-between gap-3 px-3 py-2.5 ">
+                 {/* <div className="rr-chat-mode-toolbar flex items-center justify-between gap-3 px-3 py-2.5 bg-white border-b border-[#E7EAE2]"></div> */}
                 {/* One unified assistant identity: chat and suggestions stay together. */}
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF5DF] text-[#5B9E35]">
+                  {/* <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF5DF] text-[#5B9E35]">
                     <Bot className="h-5 w-5" strokeWidth={2.2} />
-                  </div>
-                  <div className="min-w-0">
+                  </div> */}
+                  {/* <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-bold text-[#263126]">Rara AI</span>
                       <span className="rounded-full bg-[#F2F5ED] px-2 py-0.5 text-[9px] font-semibold text-[#64735E]">
                         Chat &amp; Saran
                       </span>
+
                     </div>
                     <p className="truncate text-[10px] text-[#788274]">
                       Asisten untuk jadwal, tugas, dan rencana harian
                     </p>
-                  </div>
+                  </div> */}
                 </div>
 
                 {/* Mode Uji is optional and stays inside the same Rara AI chat. */}
-                <button
+                {/* <button
                   type="button"
                   role="switch"
                   aria-checked={chatMode === 'scenario'}
@@ -3845,7 +3903,9 @@ export default function App() {
                       }`}
                     />
                   </span>
-                </button>
+                </button> */}
+             
+             
               </div>
 
               <div className="rr-chat-view-container">
