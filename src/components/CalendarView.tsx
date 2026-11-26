@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CalendarDays,
   ChevronLeft,
@@ -18,66 +18,175 @@ interface CalendarViewProps {
   onOpenChat: () => void;
   onNavigateToTasks: (relatedTodoId?: string) => void;
   simulateConflict: boolean;
+  focusDate?: string;
 }
 
-const HOURS = [
-  '07.00',
-  '08.00',
-  '09.00',
-  '10.00',
-  '11.00',
-  '12.00',
-  '13.00',
-  '14.00',
-  '15.00',
-  '16.00',
-  '17.00',
-  '18.00',
-  '19.00',
-  '20.00',
-  '21.00',
-  '22.00',
-];
+const getJakartaTodayISO = (): string => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
 
-const WEEK_DAYS = [
-  { day: 'Sen', fullDay: 'Senin', dateNum: 2, dateStr: '2026-11-02', label: 'Senin, 2 November 2026' },
-  { day: 'Sel', fullDay: 'Selasa', dateNum: 3, dateStr: '2026-11-03', label: 'Selasa, 3 November 2026' },
-  { day: 'Rab', fullDay: 'Rabu', dateNum: 4, dateStr: '2026-11-04', label: 'Rabu, 4 November 2026' },
-  { day: 'Kam', fullDay: 'Kamis', dateNum: 5, dateStr: '2026-11-05', label: 'Kamis, 5 November 2026' },
-  { day: 'Jum', fullDay: 'Jumat', dateNum: 6, dateStr: '2026-11-06', label: 'Jumat, 6 November 2026' },
-  { day: 'Sab', fullDay: 'Sabtu', dateNum: 7, dateStr: '2026-11-07', label: 'Sabtu, 7 November 2026' },
-  { day: 'Min', fullDay: 'Minggu', dateNum: 8, dateStr: '2026-11-08', label: 'Minggu, 8 November 2026' },
-];
+  const year = parts.find((part) => part.type === 'year')?.value ?? '2026';
+  const month = parts.find((part) => part.type === 'month')?.value ?? '01';
+  const day = parts.find((part) => part.type === 'day')?.value ?? '01';
+  return `${year}-${month}-${day}`;
+};
+
+const addDaysToISO = (isoDate: string, days: number): string => {
+  const date = new Date(`${isoDate}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+const getMondayISO = (isoDate: string): string => {
+  const date = new Date(`${isoDate}T12:00:00`);
+  const offset = (date.getDay() + 6) % 7;
+  date.setDate(date.getDate() - offset);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+const buildWeekDays = (weekStart: string) =>
+  Array.from({ length: 7 }, (_, index) => {
+    const dateStr = addDaysToISO(weekStart, index);
+    const date = new Date(`${dateStr}T12:00:00`);
+    return {
+      day: date.toLocaleDateString('id-ID', { weekday: 'short' }).replace('.', ''),
+      fullDay: date.toLocaleDateString('id-ID', { weekday: 'long' }),
+      dateNum: date.getDate(),
+      dateStr,
+      label: date.toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+    };
+  });
+
+const formatWeekRange = (weekDays: ReturnType<typeof buildWeekDays>): string => {
+  const first = new Date(`${weekDays[0].dateStr}T12:00:00`);
+  const last = new Date(`${weekDays[6].dateStr}T12:00:00`);
+  const firstMonth = first.toLocaleDateString('id-ID', { month: 'long' });
+  const lastMonth = last.toLocaleDateString('id-ID', { month: 'long' });
+  const firstYear = first.getFullYear();
+  const lastYear = last.getFullYear();
+
+  if (firstMonth === lastMonth && firstYear === lastYear) {
+    return `${first.getDate()} – ${last.getDate()} ${lastMonth} ${lastYear}`;
+  }
+
+  return `${first.getDate()} ${firstMonth} – ${last.getDate()} ${lastMonth} ${lastYear}`;
+};
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   events,
   onOpenChat,
   onNavigateToTasks,
   simulateConflict,
+  focusDate,
 }) => {
-  const [selectedDateStr, setSelectedDateStr] = useState<string>('2026-11-02');
+  const initialDate = focusDate || getJakartaTodayISO();
+  const [selectedDateStr, setSelectedDateStr] = useState<string>(initialDate);
+  const [weekStartStr, setWeekStartStr] = useState<string>(() => getMondayISO(initialDate));
 
+  useEffect(() => {
+    if (!focusDate) return;
+    setSelectedDateStr(focusDate);
+    setWeekStartStr(getMondayISO(focusDate));
+  }, [focusDate]);
+
+  const weekDays = buildWeekDays(weekStartStr);
   const selectedDayInfo =
-    WEEK_DAYS.find((d) => d.dateStr === selectedDateStr) || WEEK_DAYS[0];
+    weekDays.find((day) => day.dateStr === selectedDateStr) || weekDays[0];
 
   // Events for the selected date
   const dayEvents = events.filter((ev) => ev.date === selectedDateStr);
 
-  // Helper to parse "HH.MM" to minutes from 07:00
-  const parseTimeToOffset = (timeStr: string) => {
-    const [h, m] = timeStr.replace(':', '.').split('.').map(Number);
-    const totalMinutes = (isNaN(h) ? 7 : h) * 60 + (isNaN(m) ? 0 : m);
-    const baseMinutes = 7 * 60; // 07.00
-    return Math.max(0, totalMinutes - baseMinutes);
+  const getClockMinutes = (timeStr: string): number => {
+    const [rawHour, rawMinute] = String(timeStr || '').replace(':', '.').split('.');
+    const hour = Number(rawHour);
+    const minute = Number(rawMinute || 0);
+    return (Number.isFinite(hour) ? hour : 7) * 60 +
+      (Number.isFinite(minute) ? minute : 0);
   };
 
-  const getDurationMinutes = (startStr: string, endStr: string) => {
-    const [h1, m1] = startStr.replace(':', '.').split('.').map(Number);
-    const [h2, m2] = endStr.replace(':', '.').split('.').map(Number);
-    const mins1 = (isNaN(h1) ? 0 : h1) * 60 + (isNaN(m1) ? 0 : m1);
-    const mins2 = (isNaN(h2) ? 0 : h2) * 60 + (isNaN(m2) ? 0 : m2);
-    return Math.max(30, mins2 - mins1);
+  // Expand the timeline when an agenda is earlier than 07.00 or later than 22.00.
+  const earliestEventHour = dayEvents.length
+    ? Math.floor(Math.min(...dayEvents.map((event) => getClockMinutes(event.startTime))) / 60)
+    : 7;
+  const latestEventEndHour = dayEvents.length
+    ? Math.ceil(Math.max(...dayEvents.map((event) => getClockMinutes(event.endTime))) / 60)
+    : 22;
+  const timelineStartHour = Math.min(7, earliestEventHour);
+  const timelineEndHour = Math.max(22, latestEventEndHour);
+  const timelineHours = Array.from(
+    { length: timelineEndHour - timelineStartHour + 1 },
+    (_, index) => `${String(timelineStartHour + index).padStart(2, '0')}.00`
+  );
+
+  // Position each agenda in its own lane when its time overlaps another agenda.
+  // This prevents one event card from completely covering another event card.
+  const eventLayouts = dayEvents.map(() => ({ laneIndex: 0, laneCount: 1 }));
+  const sortedEvents = dayEvents
+    .map((event, index) => {
+      const start = getClockMinutes(event.startTime);
+      return {
+        index,
+        start,
+        end: Math.max(start + 30, getClockMinutes(event.endTime)),
+      };
+    })
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+
+  const assignOverlapGroup = (
+    group: Array<{ index: number; start: number; end: number }>
+  ) => {
+    if (!group.length) return;
+
+    const laneEnds: number[] = [];
+    const assignments: Array<{ index: number; laneIndex: number }> = [];
+
+    group.forEach((item) => {
+      let laneIndex = laneEnds.findIndex((laneEnd) => laneEnd <= item.start);
+      if (laneIndex === -1) {
+        laneIndex = laneEnds.length;
+        laneEnds.push(item.end);
+      } else {
+        laneEnds[laneIndex] = item.end;
+      }
+      assignments.push({ index: item.index, laneIndex });
+    });
+
+    const laneCount = Math.max(1, laneEnds.length);
+    assignments.forEach(({ index, laneIndex }) => {
+      eventLayouts[index] = { laneIndex, laneCount };
+    });
   };
+
+  let overlapGroup: Array<{ index: number; start: number; end: number }> = [];
+  let overlapGroupEnd = Number.NEGATIVE_INFINITY;
+
+  sortedEvents.forEach((item) => {
+    if (overlapGroup.length && item.start >= overlapGroupEnd) {
+      assignOverlapGroup(overlapGroup);
+      overlapGroup = [];
+      overlapGroupEnd = Number.NEGATIVE_INFINITY;
+    }
+
+    overlapGroup.push(item);
+    overlapGroupEnd = Math.max(overlapGroupEnd, item.end);
+  });
+  assignOverlapGroup(overlapGroup);
+
+  // Helper to calculate vertical offset from the first visible hour.
+  const parseTimeToOffset = (timeStr: string) =>
+    Math.max(0, getClockMinutes(timeStr) - timelineStartHour * 60);
+
+  const getDurationMinutes = (startStr: string, endStr: string) =>
+    Math.max(30, getClockMinutes(endStr) - getClockMinutes(startStr));
 
   const hourHeight = 64; // px per hour
 
@@ -111,6 +220,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         {/* Week navigation title with 44x44px arrow buttons */}
         <div className="flex items-center justify-center gap-2 sm:gap-4">
           <button
+            onClick={() => {
+              const previousWeek = addDaysToISO(weekStartStr, -7);
+              setWeekStartStr(previousWeek);
+              setSelectedDateStr(previousWeek);
+            }}
             className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full border border-[#E7EAE2] flex items-center justify-center text-[#687267] hover:text-[#263126] hover:bg-[#F8FAF5] cursor-pointer transition-colors"
             title="Minggu sebelumnya"
             aria-label="Minggu sebelumnya"
@@ -118,9 +232,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <ChevronLeft className="w-5 h-5" />
           </button>
           <span className="text-xs sm:text-base font-bold text-[#263126] px-2 text-center">
-            2 – 8 November 2026
+            {formatWeekRange(weekDays)}
           </span>
           <button
+            onClick={() => {
+              const nextWeek = addDaysToISO(weekStartStr, 7);
+              setWeekStartStr(nextWeek);
+              setSelectedDateStr(nextWeek);
+            }}
             className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full border border-[#E7EAE2] flex items-center justify-center text-[#687267] hover:text-[#263126] hover:bg-[#F8FAF5] cursor-pointer transition-colors"
             title="Minggu berikutnya"
             aria-label="Minggu berikutnya"
@@ -132,7 +251,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         {/* 7 Day Strip: 7 compact columns on HP without page horizontal scrolling */}
         <div className="overflow-x-auto no-scrollbar snap-x">
           <div className="grid grid-cols-7 gap-1 sm:gap-2 min-w-[290px] w-full">
-            {WEEK_DAYS.map((item) => {
+            {weekDays.map((item) => {
               const count = events.filter((e) => e.date === item.dateStr).length;
               const isSelected = item.dateStr === selectedDateStr;
 
@@ -213,7 +332,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div className="relative pt-2">
             {/* Hour Lines with exactly 48px left column */}
             <div className="relative border-l border-[#E7EAE2] ml-12 sm:ml-14">
-              {HOURS.map((hr) => (
+              {timelineHours.map((hr) => (
                 <div
                   key={hr}
                   style={{ height: `${hourHeight}px` }}
@@ -226,23 +345,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 </div>
               ))}
 
-              {/* Event Time Blocks (Minimum 64px height) */}
-              {dayEvents.map((ev) => {
+              {/* Event Time Blocks: overlapping agendas are rendered in separate columns. */}
+              {dayEvents.map((ev, eventIndex) => {
                 const topPx = (parseTimeToOffset(ev.startTime) * hourHeight) / 60;
                 const durationMinutes = getDurationMinutes(ev.startTime, ev.endTime);
                 const heightPx = Math.max(64, (durationMinutes * hourHeight) / 60);
+                const { laneIndex, laneCount } = eventLayouts[eventIndex];
+                const laneWidth = 100 / laneCount;
 
                 const isStudy = ev.isStudySession;
                 const isConflictItem = ev.id === 'conflict-agenda-1';
 
                 return (
                   <div
-                    key={ev.id}
+                    key={`${ev.id}-${eventIndex}`}
                     style={{
                       top: `${topPx}px`,
                       height: `${heightPx}px`,
+                      left: `calc(${laneIndex * laneWidth}% + 8px)`,
+                      width: `calc(${laneWidth}% - 16px)`,
                     }}
-                    className={`absolute left-1.5 right-1.5 sm:left-2 sm:right-3 rounded-xl p-2.5 sm:p-3 border transition-all shadow-xs flex flex-col justify-between overflow-hidden min-h-[64px] ${
+                    title={`${ev.title} · ${ev.startTime}–${ev.endTime}`}
+                    className={`absolute rounded-xl p-2 sm:p-3 border transition-all shadow-xs flex flex-col justify-between overflow-hidden min-h-[64px] ${
                       isStudy
                         ? 'bg-[#E8F5D8] border-[#7EC151] text-[#263126]'
                         : isConflictItem
@@ -274,15 +398,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       </div>
 
                       <div className="flex items-center gap-1.5 text-[11px] font-medium opacity-85 mt-0.5 truncate">
-                        <span>
-                          {ev.startTime}–{ev.endTime}
-                        </span>
+                        <span>{ev.startTime}–{ev.endTime}</span>
                         <span>·</span>
                         <span className="truncate">{ev.category}</span>
                       </div>
                     </div>
 
-                    {/* For study session: small link "Lihat Tugas" */}
                     {isStudy && (
                       <div className="pt-1 flex items-center justify-end">
                         <button

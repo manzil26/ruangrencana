@@ -26,6 +26,48 @@ interface TodoViewProps {
 
 type FilterType = 'semua' | 'hari-ini' | 'mendatang' | 'terlambat' | 'selesai';
 
+const getJakartaTodayISO = (): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+
+const parseDeadlineISO = (value: string): string | null => {
+  const raw = String(value || '').trim().toLowerCase();
+  const today = getJakartaTodayISO();
+
+  if (!raw) return null;
+  if (/\\d{4}-\\d{2}-\\d{2}/.test(raw)) {
+    return raw.match(/\\d{4}-\\d{2}-\\d{2}/)?.[0] || null;
+  }
+  if (raw.includes('hari ini')) return today;
+
+  const base = new Date(`${today}T12:00:00`);
+  if (raw.includes('besok')) {
+    base.setDate(base.getDate() + 1);
+    return `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+  }
+
+  const monthNames: Record<string, number> = {
+    januari: 1, februari: 2, maret: 3, april: 4, mei: 5, juni: 6,
+    juli: 7, agustus: 8, september: 9, oktober: 10, november: 11, desember: 12,
+  };
+  const match = raw.match(/\\b(\\d{1,2})\\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)(?:\\s+(\\d{4}))?\\b/);
+  if (!match) return null;
+
+  const day = Number(match[1]);
+  const month = monthNames[match[2]];
+  const year = Number(match[3] || today.slice(0, 4));
+  const date = new Date(year, month - 1, day, 12);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return null;
+  }
+
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+};
+
 export const TodoView: React.FC<TodoViewProps> = ({
   todoItems,
   onToggleTodo,
@@ -48,19 +90,19 @@ export const TodoView: React.FC<TodoViewProps> = ({
 
     if (!matchesSearch) return false;
 
-    // Filter type
+    // Filter dates dynamically using the user's Jakarta-local date.
+    const todayISO = getJakartaTodayISO();
+    const deadlineISO = parseDeadlineISO(item.deadline);
+
     if (activeFilter === 'selesai') return item.completed;
     if (activeFilter === 'hari-ini') {
-      return (
-        item.deadline.toLowerCase().includes('hari ini') ||
-        item.deadline.toLowerCase().includes('2 nov')
-      );
+      return !item.completed && deadlineISO === todayISO;
     }
     if (activeFilter === 'mendatang') {
-      return !item.completed && !item.deadline.toLowerCase().includes('terlambat');
+      return !item.completed && (!deadlineISO || deadlineISO >= todayISO);
     }
     if (activeFilter === 'terlambat') {
-      return !item.completed && item.deadline.toLowerCase().includes('terlambat');
+      return !item.completed && Boolean(deadlineISO && deadlineISO < todayISO);
     }
 
     return true; // 'semua'

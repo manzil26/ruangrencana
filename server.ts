@@ -4,37 +4,88 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 
-dotenv.config();
+dotenv.config({
+  path: ['.env.local', '.env'],
+});
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 18000);
+// Primary model. Keep this set to a model enabled for your Google AI Studio API key.
+const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest')
+  .trim()
+  .replace(/^models\//, '');
+
+// Optional comma-separated model names. If empty, the server discovers available
+// Flash models from the Gemini API when the primary model is unavailable.
+const GEMINI_FALLBACK_MODELS = (process.env.GEMINI_FALLBACK_MODELS || '')
+  .split(',')
+  .map((model) => model.trim().replace(/^models\//, ''))
+  .filter(Boolean);
+
+const configuredTimeout = Number(process.env.GEMINI_TIMEOUT_MS || 8000);
+const GEMINI_TIMEOUT_MS =
+  Number.isFinite(configuredTimeout) && configuredTimeout > 0
+    ? configuredTimeout
+    : 8000;
+
+const MAX_GEMINI_FALLBACK_MODELS = 1;
 
 app.use(express.json({ limit: '1mb' }));
 
+// Check whether the server is running and whether Gemini was configured.
+// Open http://localhost:3000/api/health in the browser while the server is running.
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    geminiConfigured: Boolean(ai),
+    model: GEMINI_MODEL,
+    backupModelsConfigured: GEMINI_FALLBACK_MODELS.length,
+    environment: isProduction ? 'production' : 'development',
+  });
+});
+
 // Initialize Gemini only when a usable API key is configured.
-const rawApiKey = process.env.GEMINI_API_KEY;
+// Never hard-code an API key in this file. Keep it in .env.local or .env.
+const rawApiKey = process.env.GEMINI_API_KEY?.trim();
 const hasValidApiKey =
   typeof rawApiKey === 'string' &&
-  rawApiKey !== 'MY_GEMINI_API_KEY' &&
-  rawApiKey.trim().length > 5;
+  rawApiKey.length > 5 &&
+  !/^(YOUR_|MY_|PASTE_)/i.test(rawApiKey);
 
 let ai: GoogleGenAI | null = null;
 
-if (hasValidApiKey) {
+if (hasValidApiKey && rawApiKey) {
   ai = new GoogleGenAI({
     apiKey: rawApiKey,
     httpOptions: {
       headers: {
         'User-Agent': 'ruangrencana',
       },
+      retryOptions: {
+        attempts: 1,
+        initialDelay: 200,
+        maxDelay: 500,
+        expBase: 2,
+        jitter: 0,
+        httpStatusCodes: [408, 429, 500, 502, 503, 504],
+      },
     },
   });
+}
+
+console.log('[Gemini] Configuration status:', {
+  configured: Boolean(ai),
+  model: GEMINI_MODEL,
+});
+
+if (!ai) {
+  console.warn(
+    '[Gemini] GEMINI_API_KEY tidak ditemukan atau masih berupa placeholder. Chat akan menggunakan fallback.'
+  );
 }
 
 const SYSTEM_INSTRUCTION = `
@@ -69,12 +120,12 @@ PERBAIKAN LOGIKA PERCAKAPAN & ATURAN KONTEKS (SANGAT PENTING):
    Turn 3:
    Pengguna: "Malam ini jam 7."
    Rara: "Baik, aku sarankan pukul 19.00 sampai 21.00 untuk revisi Bab 2. Mau aku masukkan jadwal pengerjaannya ke Kalender dan tugas revisinya ke To-Do List?"
-   (Action: "suggest_plan", requiresConfirmation: true, actionData: items mencakup agenda Kalender dan To-Do)
+   (Action: "suggest_plan", requiresConfirmation: true, actionData.items wajib memuat event dan task untuk sesi pengerjaan yang sama)
 
    Turn 4:
    Pengguna: "Iya."
    Rara: "Siap! Jadwal pengerjaan sudah tercatat di Kalender dan tugas revisi Bab 2 sudah masuk ke To-Do List dengan deadline besok."
-   (Action: "suggest_plan", requiresConfirmation: false, actionData: items sama)
+   (Action: "suggest_plan", requiresConfirmation: false, actionData: items sama; frontend menerapkan payload yang sudah disetujui)
 
 3. ATURAN MEMAHAMI INFORMASI:
    Setiap kali pengguna mengirimkan pesan:
@@ -84,9 +135,12 @@ PERBAIKAN LOGIKA PERCAKAPAN & ATURAN KONTEKS (SANGAT PENTING):
    d. Ajukan pertanyaan berikutnya yang relevan berdasarkan informasi yang sudah diketahui dan yang masih kurang.
 
 4. PEMBEDAAN JENIS KEGIATAN:
-   - Kegiatan yang memiliki jam pelaksanaan tetap (seperti kelas, kuis, rapat, jadwal pengerjaan tugas) -> KALENDER.
-   - Tugas yang harus diselesaikan (seperti tugas, revisi, deadline) -> TO-DO LIST.
-   - Waktu pengerjaan tugas: tercatat di Kalender sebagai jadwal pengerjaan (event), dan di To-Do List sebagai tugas yang harus diselesaikan (task).
+   - Kegiatan yang memiliki jam pelaksanaan tetap (seperti kelas, kuis, rapat) -> KALENDER saja.
+   - Tugas yang harus diselesaikan (seperti revisi, mengerjakan proposal, belajar mandiri, latihan, atau menyelesaikan proyek) -> TO-DO LIST.
+   - Jika tugas juga memiliki waktu pengerjaan yang sudah disepakati, buat DUA item dalam actionData suggest_plan: satu item type="task" untuk To-Do List (sertakan deadline, estimatedDuration, priority), dan satu item type="event" untuk Kalender (sertakan date, startTime, endTime). Gunakan judul yang sama atau sangat mirip agar aplikasi dapat menghubungkan keduanya.
+   - Jangan membuat To-Do untuk kelas kuliah atau rapat organisasi yang bukan pekerjaan/tugas pengguna.
+   - Jika pengguna menyebut beberapa kelas/rapat dan satu sesi belajar mandiri, simpan semua kelas/rapat sebagai event, serta sesi belajar mandiri sebagai event DAN task.
+   - Jangan hanya menulis klaim bahwa data sudah tersimpan. Action dan actionData harus memuat semua item yang benar-benar perlu dibuat.
 
 5. ATURAN KONFIRMASI:
    - JANGAN PERNAH mengatakan jadwal atau tugas sudah tercatat atau tersimpan sebelum pengguna memberikan konfirmasi/persetujuan.
@@ -492,6 +546,18 @@ function generateMasterFallback(
     actionData,
     requiresConfirmation,
   });
+
+  // Keep basic conversation useful even when every Gemini model is unavailable.
+  const isSimpleGreeting =
+    /^(halo|hai|hi|hello|selamat pagi|selamat siang|selamat sore|selamat malam)(\s+rara)?[!. ]*$/i.test(lower);
+  const asksWhoRaraIs =
+    /(perkenalkan dirimu|siapa kamu|kamu siapa|kenalan dong)/i.test(lower);
+
+  if (isSimpleGreeting || asksWhoRaraIs) {
+    return response(
+      'Halo! Aku Rara, asisten pribadi di RuangRencana. Aku bisa membantumu mengatur jadwal kuliah, mencatat tugas dan deadline, menyusun prioritas, serta membuat pengingat. Ceritakan saja apa yang sedang kamu rencanakan, nanti kita susun bersama. 😊'
+    );
+  }
 
   // End conversation cleanly when user is done
   if (
@@ -1281,6 +1347,162 @@ function normalizeModelResponse(
   };
 }
 
+// Return a readable status code from errors thrown by @google/genai.
+function getGeminiErrorStatus(error: unknown): number | undefined {
+  const value = error as any;
+  const status = Number(
+    value?.status ??
+    value?.statusCode ??
+    value?.response?.status ??
+    value?.error?.code
+  );
+
+  return Number.isFinite(status) && status > 0 ? status : undefined;
+}
+
+function getGeminiErrorMessage(error: unknown): string {
+  const value = error as any;
+  return String(value?.message || error || 'Unknown Gemini error')
+    .replace(/\s+/g, ' ')
+    .slice(0, 280);
+}
+
+// Discover models that this API key can use for generateContent.
+// This avoids hard-coding an old model name as the backup.
+let cachedDiscoveredModels: string[] = [];
+let discoveredModelsCacheTime = 0;
+let hasCompletedModelDiscovery = false;
+let modelDiscoveryPromise: Promise<string[]> | null = null;
+
+async function discoverFallbackModels(): Promise<string[]> {
+  const now = Date.now();
+
+  if (hasCompletedModelDiscovery && now - discoveredModelsCacheTime < 10 * 60 * 1000) {
+    return cachedDiscoveredModels;
+  }
+
+  if (modelDiscoveryPromise) return modelDiscoveryPromise;
+  if (!rawApiKey) return [];
+
+  // Share one in-flight discovery request between startup and chat requests.
+  modelDiscoveryPromise = (async () => {
+    try {
+      const response = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
+        {
+          method: 'GET',
+          headers: {
+            'x-goog-api-key': rawApiKey,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        hasCompletedModelDiscovery = true;
+        discoveredModelsCacheTime = Date.now();
+        console.warn(
+          `[Gemini] Model discovery failed (${response.status}); using configured backups only.`
+        );
+        return [];
+      }
+
+      const payload = await response.json() as {
+        models?: Array<{
+          name?: string;
+          supportedGenerationMethods?: string[];
+        }>;
+      };
+
+      const discovered = (payload.models || [])
+        .filter((model) =>
+          typeof model.name === 'string' &&
+          model.supportedGenerationMethods?.includes('generateContent') &&
+          /flash/i.test(model.name) &&
+          model.name.replace(/^models\//, '') !== GEMINI_MODEL
+        )
+        .map((model) => String(model.name).replace(/^models\//, ''));
+
+      // Prefer Flash-Lite models for a lower-load backup, then other Flash models.
+      discovered.sort((a, b) => {
+        const score = (name: string) =>
+          /flash[-.]?lite/i.test(name) ? 0 : /flash/i.test(name) ? 1 : 2;
+
+        return score(a) - score(b) || b.localeCompare(a, undefined, { numeric: true });
+      });
+
+      cachedDiscoveredModels = [...new Set(discovered)];
+      discoveredModelsCacheTime = Date.now();
+      hasCompletedModelDiscovery = true;
+      return cachedDiscoveredModels;
+    } catch (error) {
+      hasCompletedModelDiscovery = true;
+      discoveredModelsCacheTime = Date.now();
+      console.warn(
+        `[Gemini] Could not discover backup models: ${getGeminiErrorMessage(error)}`
+      );
+      return [];
+    } finally {
+      modelDiscoveryPromise = null;
+    }
+  })();
+
+  return modelDiscoveryPromise;
+}
+
+async function getFallbackModelCandidates(): Promise<string[]> {
+  const configured = GEMINI_FALLBACK_MODELS.filter(
+    (model) => model.toLowerCase() !== GEMINI_MODEL.toLowerCase()
+  );
+
+  // If startup discovery is still running, wait for that same request.
+  // Discovery is only needed after the primary Gemini model has failed.
+  const discovered =
+    cachedDiscoveredModels.length > 0 || hasCompletedModelDiscovery
+      ? cachedDiscoveredModels
+      : await discoverFallbackModels();
+
+  return [...new Set([...configured, ...discovered])]
+    .filter((model) => model.toLowerCase() !== GEMINI_MODEL.toLowerCase())
+    .slice(0, MAX_GEMINI_FALLBACK_MODELS);
+}
+
+async function generateWithGeminiModel(
+  model: string,
+  contents: Array<{ role: string; parts: Array<{ text: string }> }>,
+  systemInstruction: string
+) {
+  if (!ai) throw new Error('Gemini client is not configured.');
+
+  let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutHandle = setTimeout(
+        () => reject(new Error(`Gemini request timed out after ${GEMINI_TIMEOUT_MS}ms`)),
+        GEMINI_TIMEOUT_MS
+      );
+    });
+
+    const aiCallPromise = ai.models.generateContent({
+      model,
+      contents,
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+      },
+    });
+
+    return await Promise.race([aiCallPromise, timeoutPromise]);
+  } finally {
+    if (timeoutHandle) clearTimeout(timeoutHandle);
+  }
+}
+
+// Discover backup models in the background at startup, never in the chat response path.
+if (ai) {
+  void discoverFallbackModels();
+}
+
 // Main chat endpoint.
 app.post('/api/chat', async (req, res) => {
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
@@ -1291,9 +1513,18 @@ app.post('/api/chat', async (req, res) => {
     return res.status(400).json({ error: 'Message is required' });
   }
 
-  if (ai) {
-    try {
-      const contextInstruction = `
+  const contextualFallback = () => {
+    res.setHeader(
+      'X-RuangRencana-AI',
+      ai ? 'fallback-after-gemini-error' : 'fallback-no-api-key'
+    );
+    res.setHeader('X-RuangRencana-Model', 'local-contextual-fallback');
+    return res.json(generateMasterFallback(message, history, context));
+  };
+
+  if (!ai) return contextualFallback();
+
+  const contextInstruction = `
 KONTEKS APLIKASI SAAT INI (gunakan sebagai sumber data faktual, jangan mengarang):
 - Tanggal lokal: ${context.currentDate || 'Tidak tersedia'}
 - Waktu lokal: ${context.currentTime || 'Tidak tersedia'} WIB
@@ -1305,60 +1536,112 @@ KONTEKS APLIKASI SAAT INI (gunakan sebagai sumber data faktual, jangan mengarang
 Riwayat percakapan dikirim sebagai urutan pesan terpisah pada isi percakapan. Gunakan urutan tersebut untuk memahami konteks dan jangan mengulang pertanyaan yang sudah dijawab.
 `;
 
-      const contents = [
-        ...history.map((turn) => ({
-          role: turn.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: turn.content }],
-        })),
-        {
-          role: 'user',
-          parts: [{ text: message }],
-        },
-      ];
+  const contents = [
+    ...history.map((turn) => ({
+      role: turn.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: turn.content }],
+    })),
+    {
+      role: 'user',
+      parts: [{ text: message }],
+    },
+  ];
 
-      let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+  const systemInstruction = `${SYSTEM_INSTRUCTION}\n\n${contextInstruction}`;
 
-      try {
-        const timeoutPromise = new Promise<never>((_, reject) => {
-          timeoutHandle = setTimeout(
-            () => reject(new Error('Gemini request timed out')),
-            GEMINI_TIMEOUT_MS
+  // Try the configured primary model first. Only discover backup models if it fails,
+  // so normal successful chats do not make an extra models-list API request.
+  const modelCandidates = [GEMINI_MODEL];
+  let lastGeminiError: unknown = null;
+
+  for (let index = 0; index < modelCandidates.length; index += 1) {
+    const model = modelCandidates[index];
+
+    try {
+      console.log(
+        `[Gemini] Trying ${index === 0 ? 'primary' : 'backup'} model: ${model}`
+      );
+
+      const generated = await generateWithGeminiModel(
+        model,
+        contents,
+        systemInstruction
+      );
+
+      const parsed = parseModelJson(generated.text || '');
+      const normalized = normalizeModelResponse(
+        parsed,
+        message,
+        history,
+        context
+      );
+
+      if (normalized) {
+        // Keep this header value as "gemini" for both primary and backup models.
+        // The existing App.tsx checks this value before applying approved actions.
+        res.setHeader('X-RuangRencana-AI', 'gemini');
+        res.setHeader('X-RuangRencana-Model', model);
+
+        if (index > 0) {
+          console.warn(
+            `[Gemini] Primary model unavailable. Backup model succeeded: ${model}`
           );
-        });
-
-        const aiCallPromise = ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents,
-          config: {
-            systemInstruction: `${SYSTEM_INSTRUCTION}\n\n${contextInstruction}`,
-            responseMimeType: 'application/json',
-          },
-        });
-
-        const generated = await Promise.race([aiCallPromise, timeoutPromise]);
-        const parsed = parseModelJson(generated.text || '');
-        const normalized = normalizeModelResponse(parsed, message, history, context);
-
-        if (normalized) {
-          return res.json(normalized);
         }
 
-        console.warn('Gemini returned an invalid response. Using contextual fallback.');
-      } finally {
-        if (timeoutHandle) clearTimeout(timeoutHandle);
+        return res.json(normalized);
       }
+
+      lastGeminiError = new Error(
+        `Model ${model} returned an invalid or incomplete JSON response.`
+      );
+      console.warn(
+        `[Gemini] ${model} returned an invalid response; trying the next option.`
+      );
     } catch (error) {
-      console.error('Gemini request failed. Using contextual fallback:', error);
+      lastGeminiError = error;
+      const status = getGeminiErrorStatus(error);
+      console.warn(
+        `[Gemini] ${model} failed${status ? ` (${status})` : ''}: ${getGeminiErrorMessage(error)}`
+      );
+    }
+
+    // Only after the primary attempt fails, discover alternative Flash models.
+    if (index === 0) {
+      try {
+        const backupModels = await getFallbackModelCandidates();
+        modelCandidates.push(...backupModels);
+        if (backupModels.length) {
+          console.warn(
+            `[Gemini] Primary model failed. Trying backup model(s): ${backupModels.join(', ')}`
+          );
+        }
+      } catch (error) {
+        console.warn(
+          `[Gemini] Could not prepare backup models: ${getGeminiErrorMessage(error)}`
+        );
+      }
     }
   }
 
-  return res.json(generateMasterFallback(message, history, context));
+  if (lastGeminiError) {
+    const status = getGeminiErrorStatus(lastGeminiError);
+    console.error(
+      `[Gemini] All available models failed${status ? `; last status ${status}` : ''}. Using local contextual fallback.`
+    );
+  } else {
+    console.warn('[Gemini] No model produced a valid response. Using local contextual fallback.');
+  }
+
+  return contextualFallback();
 });
 
 // Vite middleware in development or static hosting in production.
 async function startServer() {
   if (!isProduction) {
-    const { createServer: createViteServer } = await import('vite');
+    // Import Vite only when this file is run directly for local development.
+    // Netlify Functions import the Express app but never execute startServer().
+    const vitePackageName = 'vite';
+    const { createServer: createViteServer } = await import(vitePackageName);
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1377,4 +1660,24 @@ async function startServer() {
   });
 }
 
-startServer();
+// Netlify Functions import this Express app. Exporting it must NOT start
+// a permanent HTTP listener inside the serverless function.
+export { app };
+
+// Preserve the existing local workflow: `npm run dev` -> `tsx server.ts`.
+// Only start Vite/Express when server.ts itself is the executed entry point.
+const isServerlessRuntime =
+  Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
+  Boolean(process.env.LAMBDA_TASK_ROOT);
+
+const isDirectRun =
+  !isServerlessRuntime &&
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === __filename;
+
+if (isDirectRun) {
+  void startServer().catch((error) => {
+    console.error('RuangRencana server failed to start:', error);
+    process.exitCode = 1;
+  });
+}
