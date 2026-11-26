@@ -2043,7 +2043,7 @@
 // }
 import React, { useState, useEffect, useRef } from 'react';
 import { Header } from './components/Header';
-import { ModeUjiPanel } from './components/ModeUjiPanel';
+// import { ModeUjiPanel } from './components/ModeUjiPanel';
 import { BottomNav, TabType } from './components/BottomNav';
 import { ChatView } from './components/ChatView';
 import { CalendarView } from './components/CalendarView';
@@ -3747,7 +3747,7 @@ export default function App() {
         />
 
         {/* Collapsible Mode Uji Panel */}
-        <ModeUjiPanel
+        {/* <ModeUjiPanel
           isOpen={isTestModeOpen}
           onClose={() => setIsTestModeOpen(false)}
           simulateConflict={simulateConflict}
@@ -3765,7 +3765,7 @@ export default function App() {
           appState={{ calendarEvents, todoItems, reminders }}
           currentStepId={currentStepId}
           eventLogs={eventLogsRef.current}
-        />
+        /> */}
 
         {/* Main Content Area */}
         <main className="main-content flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
