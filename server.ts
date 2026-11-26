@@ -1,15 +1,12 @@
 import express from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
-
 dotenv.config({
   path: ['.env.local', '.env'],
 });
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -1648,7 +1645,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, 'dist');
+   const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
@@ -1670,10 +1667,20 @@ const isServerlessRuntime =
   Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
   Boolean(process.env.LAMBDA_TASK_ROOT);
 
+const entryFile = process.argv[1]
+  ? path.basename(process.argv[1]).toLowerCase()
+  : '';
+
 const isDirectRun =
   !isServerlessRuntime &&
-  Boolean(process.argv[1]) &&
-  path.resolve(process.argv[1]) === __filename;
+  /^server\.(ts|js|mjs|cjs)$/.test(entryFile);
+
+if (isDirectRun) {
+  void startServer().catch((error) => {
+    console.error('RuangRencana server failed to start:', error);
+    process.exitCode = 1;
+  });
+}
 
 if (isDirectRun) {
   void startServer().catch((error) => {
