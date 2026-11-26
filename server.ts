@@ -6,8 +6,6 @@ dotenv.config({
   path: ['.env.local', '.env'],
 });
 
-
-
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
@@ -1645,7 +1643,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-   const distPath = path.resolve(process.cwd(), 'dist');
+    const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
@@ -1674,13 +1672,6 @@ const entryFile = process.argv[1]
 const isDirectRun =
   !isServerlessRuntime &&
   /^server\.(ts|js|mjs|cjs)$/.test(entryFile);
-
-if (isDirectRun) {
-  void startServer().catch((error) => {
-    console.error('RuangRencana server failed to start:', error);
-    process.exitCode = 1;
-  });
-}
 
 if (isDirectRun) {
   void startServer().catch((error) => {
