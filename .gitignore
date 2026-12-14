@@ -4,8 +4,7 @@ dist/
 coverage/
 .DS_Store
 *.log
+
 .env*
-!.env.example
 dist/
 .netlify/
-.env.local
